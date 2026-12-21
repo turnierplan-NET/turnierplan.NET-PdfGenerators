@@ -112,6 +112,11 @@ public sealed class ChangingRoomSignsGenerator : GeneratorBase<ChangingRoomSigns
                             });
                         }
 
+                        if (!string.IsNullOrWhiteSpace(options.FooterText))
+                        {
+                            column.Item().AlignCenter().PaddingTop(0.5f, Unit.Centimetre).DefaultTextStyle(x => x.FontSize(13)).Text(options.FooterText);
+                        }
+
                         if (changingRoomIndex != options.NumberOfChangingRooms - 1)
                         {
                             column.Item().PageBreak();
@@ -144,8 +149,10 @@ public sealed class ChangingRoomSignsGenerator : GeneratorBase<ChangingRoomSigns
             string NameWithoutNumber(Team team)
             {
                 var name = team.Name.Trim();
-                return char.IsDigit(name.Last()) ? name[..^1].Trim() : name;
+                return name.Length > 2 && char.IsDigit(name.Last()) && name[^2] == ' ' ? name[..^2] : name;
             }
+
+            var maximumUtilization = (int)Math.Ceiling((double)tournament.Teams.Length / numberOfChangingRooms);
 
             var teamsGrouped = tournament.Teams
                 .GroupBy(NameWithoutNumber)
@@ -155,8 +162,18 @@ public sealed class ChangingRoomSignsGenerator : GeneratorBase<ChangingRoomSigns
 
             foreach (var grouping in teamsGrouped)
             {
-                var changingRoom = dataEntry.ChangingRooms.OrderBy(x => x.Utilization).ThenBy(x => x.Id).First();
-                changingRoom.Teams.Add((Team: grouping.Key, Count: grouping.Count()));
+                var remainingInGroup = grouping.Count();
+
+                while (remainingInGroup > 0)
+                {
+                    var changingRoom = dataEntry.ChangingRooms.OrderBy(x => x.Utilization).ThenBy(x => x.Id).First();
+                    var remainingUtilization = maximumUtilization - changingRoom.Utilization;
+                    var numberToInsert = Math.Min(remainingUtilization, remainingInGroup);
+
+                    changingRoom.Teams.Add((Team: grouping.Key, Count: numberToInsert));
+
+                    remainingInGroup -= numberToInsert;
+                }
             }
         }
 
