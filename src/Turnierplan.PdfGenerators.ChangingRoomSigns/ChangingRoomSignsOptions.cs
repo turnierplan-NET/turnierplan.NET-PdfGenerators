@@ -15,4 +15,6 @@ public sealed record ChangingRoomSignsOptions : GeneratorOptionsBase
     public string? TitleFormat { get; set; }
 
     public string? TeamCountFormat { get; set; }
+
+    public string? FooterText { get; set; }
 }
